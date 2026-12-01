@@ -2,16 +2,23 @@ import type { ApiHealth, ApiHealthReading } from '@diele/common'
 import type { HealthReading } from '#connectors/types.js'
 import { messageOf } from '#connectors/redact.js'
 import { isEnabled } from '#settings/toggles.js'
+import { settleWithin } from '#settleWithin.js'
 import { listProviderTasks, taskForRef, type ProviderTask } from './resolve.js'
 
 /** What the client comes back at once a provider has answered at least once. */
 const POLL_SECONDS = 60
 
 /**
- * What it comes back at while a provider has never run. A cold portal would otherwise show no
- * dots for a full minute after the first paint, which is most of the time a new tab is open.
+ * What it comes back at while a provider is cold. The portal would otherwise show no dots for a
+ * full minute after the first paint, which is most of the time a new tab is open.
  */
 const COLD_POLL_SECONDS = 5
+
+/**
+ * How long a reader is held for a cold provider. Bounded, so one source that hangs costs the dots
+ * of the others this long and no more.
+ */
+const COLD_WAIT_MS = 2_000
 
 /**
  * How far past its own refresh interval a reading may be served. Entries are cached in the
@@ -87,10 +94,39 @@ function refreshIfDue(task: ProviderTask): void {
 }
 
 /**
+ * Returns whether a provider has nothing to serve until its next run answers: it has never run,
+ * or the last run is so long ago that everything it read has gone stale. Refreshes only happen
+ * behind a reader, so the second is every portal nobody has looked at for a few minutes.
+ * @param {ProviderTask} task - Provider to consider
+ * @returns {boolean} - True while there is nothing of its to serve
+ */
+function isCold(task: ProviderTask): boolean {
+  const last = lastRunAt.get(task.key)
+
+  return last === undefined || Date.now() - last > task.ttlSeconds * 1000 * STALE_AFTER
+}
+
+/**
+ * Starts whatever is due and waits a moment for the cold providers, so the first look at a portal
+ * that has been idle carries dots. A provider that still has readings to serve is never waited on.
+ * @returns {Promise<void>}
+ */
+export async function warmHealth(): Promise<void> {
+  const tasks = listProviderTasks()
+
+  for (const task of tasks) {
+    refreshIfDue(task)
+  }
+
+  const runs = tasks.filter(isCold).flatMap((task) => running.get(task.key) ?? [])
+
+  await settleWithin(runs, COLD_WAIT_MS)
+}
+
+/**
  * Serves what is currently known, refreshing behind the answer whatever is due.
  *
- * Never waits on a source: this is a new tab page, and a portal that painted only once
- * Prometheus had answered would be as slow as the slowest thing in the homelab.
+ * Never waits on a source itself; the bounded wait for a cold one is `warmHealth`.
  * @param {boolean} detailed - Whether the reader may see each source's own description
  * @returns {ApiHealth} - Readings by ref, and when to ask again
  */
@@ -146,7 +182,7 @@ export function readHealth(detailed: boolean): ApiHealth {
     }
   }
 
-  const cold = tasks.some((task) => !lastRunAt.has(task.key))
+  const cold = tasks.some(isCold)
 
   return { readings, pollSeconds: cold ? COLD_POLL_SECONDS : POLL_SECONDS }
 }

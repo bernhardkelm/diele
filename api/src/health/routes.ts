@@ -1,7 +1,7 @@
 import { Router } from 'express'
 import { canAdmin } from '#auth/permissions.js'
 import { unauthorized } from '#errors.js'
-import { readHealth } from './cache.js'
+import { readHealth, warmHealth } from './cache.js'
 
 export const healthRouter: Router = Router()
 
@@ -11,10 +11,12 @@ export const healthRouter: Router = Router()
 //
 // Signed in but not admin-gated: a dot is what everyone came for. What an admin gets on top is
 // `detail`, which quotes the source and therefore names internal hosts and how they answer.
-healthRouter.get('/', (req, res) => {
+healthRouter.get('/', async (req, res) => {
   if (!req.user) {
     throw unauthorized()
   }
+
+  await warmHealth()
 
   res.json(readHealth(canAdmin(req.user)))
 })

@@ -7,7 +7,7 @@ import { linkRef } from '#connectors/refs.js'
 import { createConnector } from '#connectors/repository.js'
 import type { HealthReading, HealthRequest } from '#connectors/types.js'
 import { getDb } from '#db/index.js'
-import { readHealth, resetHealth } from '#health/cache.js'
+import { readHealth, resetHealth, warmHealth } from '#health/cache.js'
 import { writeBinding } from '#health/repository.js'
 import { listProviderTasks } from '#health/resolve.js'
 import { createLink } from '#links/repository.js'
@@ -305,6 +305,66 @@ test('a portal whose sources have not answered yet is told to come back sooner',
   await new Promise((resolve) => setTimeout(resolve, 50))
 
   assert.equal(readHealth(true).pollSeconds, 60)
+})
+
+// Readings go stale while nobody is looking, so an idle portal holds nothing for its next reader.
+test('a portal that has been idle is told to come back sooner', async (t) => {
+  const ref = card('One', origin)
+  writeBinding({ ref, provider: 'http', connectorId: null, selector: null })
+
+  await warmHealth()
+  assert.equal(readHealth(true).readings[ref]?.state, 'up')
+
+  const later = Date.now() + 181_000
+  t.mock.method(Date, 'now', () => later)
+
+  const idle = readHealth(true)
+  assert.deepEqual(idle.readings, {})
+  assert.equal(idle.pollSeconds, 5)
+
+  // the run behind that answer would otherwise land in the next test
+  await warmHealth()
+})
+
+test('the first look at a portal that has been idle carries its dots', async (t) => {
+  const ref = card('One', origin)
+  writeBinding({ ref, provider: 'http', connectorId: null, selector: null })
+
+  await warmHealth()
+
+  const later = Date.now() + 181_000
+  t.mock.method(Date, 'now', () => later)
+
+  await warmHealth()
+
+  const served = readHealth(true)
+  assert.equal(served.readings[ref]?.state, 'up')
+  assert.equal(served.pollSeconds, 60)
+  assert.equal(probed.length, 2)
+})
+
+test('a reader is not held for a source that still has readings to serve', async (t) => {
+  const id = connector()
+  const ref = card('One', 'https://one.example')
+  writeBinding({ ref, provider: 'gitlab', connectorId: id, selector: 'a' })
+  answer = new Map([[ref, { state: 'up' }]])
+
+  await warmHealth()
+
+  const { gitlabModule } = await import('#connectors/gitlab/module.js')
+  Object.defineProperty(gitlabModule, 'resolveHealth', {
+    configurable: true,
+    value: () => new Promise(() => undefined),
+  })
+
+  const later = Date.now() + 61_000
+  t.mock.method(Date, 'now', () => later)
+
+  const started = performance.now()
+  await warmHealth()
+
+  assert.ok(performance.now() - started < 1_000)
+  assert.equal(readHealth(true).readings[ref]?.state, 'up')
 })
 
 test('nothing is resolved at all while the feature is switched off', async () => {

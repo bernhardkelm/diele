@@ -3,6 +3,7 @@ import type { Signal } from '#connectors/types.js'
 import { isHttpUrl } from '#fieldSchemas.js'
 import { messageOf } from '#connectors/redact.js'
 import { isEnabled } from '#settings/toggles.js'
+import { settleWithin } from '#settleWithin.js'
 import { sortSignals } from './order.js'
 import { readSilencedScopes, sweepSilences } from './silences.js'
 import { listSignalTasks, type SignalTask } from './resolve.js'
@@ -11,10 +12,13 @@ import { listSignalTasks, type SignalTask } from './resolve.js'
 const POLL_SECONDS = 60
 
 /**
- * What it comes back at while a source has never run. A cold portal would otherwise say nothing
- * is firing for a full minute after the first paint, which is most of the time a new tab is open.
+ * What it comes back at while a source is cold. The portal would otherwise say nothing is firing
+ * for a full minute after the first paint, which is most of the time a new tab is open.
  */
 const COLD_POLL_SECONDS = 5
+
+/** How long a reader is held for a cold source, the same bound the readings use. */
+const COLD_WAIT_MS = 2_000
 
 /**
  * How many firing signals are served at once.
@@ -99,6 +103,35 @@ function refreshIfDue(task: SignalTask): void {
 }
 
 /**
+ * Returns whether a source has nothing to serve until its next run answers: it has never run, or
+ * the last run is so long ago that what it reported has gone stale.
+ * @param {SignalTask} task - Source to consider
+ * @returns {boolean} - True while there is nothing of its to serve
+ */
+function isCold(task: SignalTask): boolean {
+  const last = lastRunAt.get(task.key)
+
+  return last === undefined || Date.now() - last > task.ttlSeconds * 1000 * STALE_AFTER
+}
+
+/**
+ * Starts whatever is due and waits a moment for the cold sources, so the first look at a portal
+ * that has been idle does not report silence. A source with an answer to serve is never waited on.
+ * @returns {Promise<void>}
+ */
+export async function warmSignals(): Promise<void> {
+  const tasks = listSignalTasks()
+
+  for (const task of tasks) {
+    refreshIfDue(task)
+  }
+
+  const runs = tasks.filter(isCold).flatMap((task) => running.get(task.key) ?? [])
+
+  await settleWithin(runs, COLD_WAIT_MS)
+}
+
+/**
  * Narrows one signal to what its reader may see.
  *
  * The detail quotes the alert's own annotations, which name the instance that fired it and how it
@@ -129,9 +162,7 @@ function toApiSignal(signal: Signal, detailed: boolean): ApiSignal {
 /**
  * Serves what is currently known, reading behind the answer whatever is due.
  *
- * Never waits on a source, for the reason the readings never do: this is a new tab page, and one
- * that painted only once Prometheus had answered would be as slow as the slowest thing in the
- * homelab.
+ * Never waits on a source itself; the bounded wait for a cold one is `warmSignals`.
  * @param {boolean} detailed - Whether the reader may see each source's own description
  * @param {number} userId - Whoever is asking, whose silences are theirs alone
  * @returns {ApiSignals} - What is firing, and when to ask again
@@ -172,7 +203,7 @@ export function readSignals(detailed: boolean, userId: number): ApiSignals {
     merged.push(...entry.signals)
   }
 
-  const cold = tasks.some((task) => !lastRunAt.has(task.key))
+  const cold = tasks.some(isCold)
 
   // Read per request rather than held: a silence made in one tab is meant to take the line off
   // the next tab's poll, and holding a copy here would keep it up until something expired.

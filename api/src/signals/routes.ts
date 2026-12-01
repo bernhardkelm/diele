@@ -2,7 +2,7 @@ import { Router } from 'express'
 import { z } from 'zod'
 import { canAdmin } from '#auth/permissions.js'
 import { badRequest, unauthorized } from '#errors.js'
-import { isLiveSignal, readSignals } from './cache.js'
+import { isLiveSignal, readSignals, warmSignals } from './cache.js'
 import { setSilenced } from './silences.js'
 
 export const signalsRouter: Router = Router()
@@ -19,10 +19,12 @@ const silenceSchema = z.object({
 // Signed in but not admin-gated, for the reason a dot is not: something being wrong is what
 // everyone in the house wants to know. What an admin gets on top is `detail`, which quotes the
 // alert's annotations and therefore names the instance that fired it.
-signalsRouter.get('/', (req, res) => {
+signalsRouter.get('/', async (req, res) => {
   if (!req.user) {
     throw unauthorized()
   }
+
+  await warmSignals()
 
   res.json(readSignals(canAdmin(req.user), req.user.id))
 })

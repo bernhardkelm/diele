@@ -3,7 +3,7 @@ import { beforeEach, test } from 'node:test'
 import { createConnector } from '#connectors/repository.js'
 import type { ConnectorContext, Signal } from '#connectors/types.js'
 import { getDb } from '#db/index.js'
-import { isLiveSignal, readSignals, resetSignals } from '#signals/cache.js'
+import { isLiveSignal, readSignals, resetSignals, warmSignals } from '#signals/cache.js'
 import { listSignalTasks } from '#signals/resolve.js'
 
 // What the stubbed source answers, rewritten per test. Prometheus is the type it stands in for
@@ -226,6 +226,41 @@ test('a portal whose sources have not answered yet is told to come back sooner',
   await settle()
 
   assert.equal(readSignals(true, READER).pollSeconds, 60)
+})
+
+// Answers go stale while nobody is looking, so an idle portal holds nothing for its next reader.
+test('a portal that has been idle is told to come back sooner', async (t) => {
+  connector()
+  answer = [signal('PostgresDown', 'critical')]
+
+  await warmSignals()
+  assert.equal(readSignals(true, READER).signals.length, 1)
+
+  const later = Date.now() + 181_000
+  t.mock.method(Date, 'now', () => later)
+
+  const idle = readSignals(true, READER)
+  assert.deepEqual(idle.signals, [])
+  assert.equal(idle.pollSeconds, 5)
+
+  // the run behind that answer would otherwise land in the next test
+  await warmSignals()
+})
+
+test('the first look at a portal that has been idle carries what is firing', async (t) => {
+  connector()
+  answer = [signal('PostgresDown', 'critical')]
+
+  await warmSignals()
+
+  const later = Date.now() + 181_000
+  t.mock.method(Date, 'now', () => later)
+
+  await warmSignals()
+
+  const served = readSignals(true, READER)
+  assert.equal(served.signals[0]?.label, 'PostgresDown')
+  assert.equal(served.pollSeconds, 60)
 })
 
 test('a source is not asked again inside its own interval', async () => {
