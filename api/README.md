@@ -550,8 +550,8 @@ something it does not do. `entries` and `health` are built; `signals` and `searc
 banner and a document store land on.
 
 Connectors that are agreed on but not written yet are listed too, with `unavailable` set and nothing
-behind them: Grafana and Notion, in the order they are meant to land. Each already declares the
-capabilities it will answer to, which is where the shape it is expected to take is written down.
+behind them: Grafana. It already declares the capabilities it will answer to, which is where the
+shape it is expected to take is written down.
 
 `unavailable` carries the sentence; `unavailableReason` says which of two things it is, so the
 panel can label the row without reading the sentence:

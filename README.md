@@ -460,7 +460,6 @@ What is coming, in roughly the order it is meant to land.
 | | |
 | --- | --- |
 | **Grafana** | dashboards, suggested as results when the term matches them |
-| **Notion** | pages from a private workspace, suggested as you type |
 | **Users and roles** | only the first account exists today; the `groups` claim is already carried onto the session, so the seam is there |
 | **Sessions and devices** | every session an account has open, listed in the user settings and revocable one at a time |
 | **Personal entries** | cards, saved sites, slash commands and search engines a user adds for themselves, on top of the ones an admin defines |
@@ -468,8 +467,8 @@ What is coming, in roughly the order it is meant to land.
 | **Inline answers** | `12*7`, `40f in c`, a hex or base conversion answered above the results instead of handed to an engine |
 | **General component hardening and polish** | every view once more over: edge cases, empty and error states, focus order |
 
-Under consideration: a resting page that paints the last known cards while the api answers, and
-the extension beyond Chrome.
+Under consideration: a resting page that paints the last known cards while the api answers, notes
+from an Obsidian vault suggested as you type, and the extension beyond Chrome.
 
 ## Installation
 
