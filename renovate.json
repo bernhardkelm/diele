@@ -1,0 +1,42 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "description": [
+    "rangeStrategy bump turns an in-range npm update into a range bump, so a real npm install regenerates the lockfile instead of Renovate's in-place lockfile surgery.",
+    "engines.node is the oldest supported Node, not a pin: bump would raise it to every new Node release, auto keeps Renovate's default of leaving a >= floor alone.",
+    "The Node.js major lives in .nvmrc (CI), the Dockerfile ARG (image) and @types/node, one PR moves all three so the check job runs on the major the image ships."
+  ],
+  "rangeStrategy": "bump",
+  "packageRules": [
+    {
+      "description": "Leave the engines.node floor to the auto strategy.",
+      "matchDepTypes": [
+        "engines"
+      ],
+      "rangeStrategy": "auto"
+    },
+    {
+      "description": "Node.js majors for CI and the image in one PR.",
+      "matchDatasources": [
+        "docker",
+        "node-version"
+      ],
+      "matchPackageNames": [
+        "node"
+      ],
+      "matchUpdateTypes": [
+        "major"
+      ],
+      "groupName": "Node.js"
+    },
+    {
+      "description": "@types/node follows the Node.js major in the same PR.",
+      "matchPackageNames": [
+        "@types/node"
+      ],
+      "matchUpdateTypes": [
+        "major"
+      ],
+      "groupName": "Node.js"
+    }
+  ]
+}
