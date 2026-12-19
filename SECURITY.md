@@ -10,8 +10,8 @@ so it is not public before there is something to update to.
 Useful in a report: what an attacker can reach, what they end up with, and the smallest sequence
 that shows it. A branch or a failing test says more than a description.
 
-There are no releases yet and no supported versions to speak of - while that is true, `main` is
-the only thing to fix.
+Only the newest release is supported. A fix merged to `main` ships in the next patch release, which
+is tagged automatically within a day.
 
 ## What diele is exposed to
 

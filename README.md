@@ -599,7 +599,9 @@ account forgets, a page, a domain or all of it, reaches a backup that was alread
 ### Which tag
 
 `latest` follows the newest release and `0.4` the newest patch of that minor, while `0.4.0` never
-moves. Prereleases are published under their full version and move neither of the first two.
+moves. Prereleases are published under their full version and move neither of the first two. A
+patch release is tagged automatically each night `main` has changed, so `latest` and `0.4` pick up
+fixes and dependency updates within a day.
 
 `edge` follows `main`. `pr-<n>` follows the newest push to pull request `<n>`, and `sha-<short>`
 names a single build, of a commit on `main`, a release tag or, for a pull request, the merge commit
