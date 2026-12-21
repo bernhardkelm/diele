@@ -27,7 +27,7 @@
     }
   },
   "engines": {
-    "node": ">=24.7"
+    "node": ">=26"
   },
   "scripts": {
     "dev": "tsx watch --conditions=development src/server.ts",
@@ -59,7 +59,7 @@
     "@types/compression": "^1.8.1",
     "@types/cookie-parser": "^1.4.10",
     "@types/express": "^5.0.6",
-    "@types/node": "^24.19.5",
+    "@types/node": "^26.6.12",
     "npm-run-all2": "^9.1.0",
     "oxfmt": "^0.83.0",
     "oxlint": "~1.98.0",

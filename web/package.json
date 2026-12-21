@@ -37,8 +37,8 @@
   },
   "devDependencies": {
     "@csstools/postcss-global-data": "^4.0.0",
-    "@tsconfig/node24": "^24.0.6",
-    "@types/node": "^24.19.5",
+    "@tsconfig/node26": "^26.0.2",
+    "@types/node": "^26.6.12",
     "@vitejs/plugin-vue": "^6.1.1",
     "@vitest/coverage-v8": "^4.1.12",
     "@vue/eslint-config-typescript": "^14.9.0",
@@ -62,6 +62,6 @@
     "vue-tsc": "^3.4.1"
   },
   "engines": {
-    "node": ">=24.7"
+    "node": ">=26"
   }
 }
