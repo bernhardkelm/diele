@@ -616,7 +616,7 @@ rollback.
 
 ### From source
 
-Needs Node 24.7 or newer. Nothing else - the database is a file.
+Needs Node 26 or newer. Nothing else - the database is a file.
 
 ```sh
 git clone https://github.com/bernhardkelm/diele.git
