@@ -251,6 +251,19 @@ describe('searching the list', () => {
 // One pair of arrow keys reaches everything: a section's options are stations in the same
 // list as the section itself.
 describe('walking the list by keyboard', () => {
+  // a touch device, jsdom reports a hovering pointer and would autofocus the search field
+  beforeEach(() => {
+    const matchMedia = window.matchMedia.bind(window)
+
+    vi.spyOn(window, 'matchMedia').mockImplementation((query) =>
+      matchMedia(query === '(hover: hover)' ? '(hover: none)' : query),
+    )
+  })
+
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
   /**
    * Sends a key press to the view, which owns one handler for the whole list.
    * @param {VueWrapper} wrapper - The mounted view
