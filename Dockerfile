@@ -12,7 +12,7 @@
 # the builder's own architecture: a second platform then costs a copy of the runtime layers rather
 # than an emulated npm install.
 
-ARG NODE_VERSION=26.15.0-slim@sha256:d1bc497dd8ceb2b022365a924f667bca16d1cfe64079911ede70f426a8346818
+ARG NODE_VERSION=26.15.1-slim@sha256:a74d637856659a6f5bb7e8e815a0c9c0be1901711ae0d0279c1e8a53e8d0c27e
 
 # ── dependencies ───────────────────────────────────────────────────────────────────────────────
 FROM --platform=$BUILDPLATFORM node:${NODE_VERSION} AS deps
